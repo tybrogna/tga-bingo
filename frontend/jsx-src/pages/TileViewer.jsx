@@ -1,8 +1,4 @@
-import { render } from 'preact'
 import { useState, useEffect } from 'preact/hooks'
-import { isLocalhost } from '../../js/functionhider.js'
-
-let isLocal = isLocalhost()
 
 export function TileViewer(props) {
     let { eventName, eventYear } = props

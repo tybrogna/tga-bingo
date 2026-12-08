@@ -1,13 +1,7 @@
-import { render } from 'preact'
-import { useState, useEffect } from 'preact/hooks'
-import { $, range, delay } from '../../js/functionhider.js'
-
 import TopMenuBar from './TopMenuBar.jsx'
 import LoginWidget from '../components/LoginWidget.jsx'
 
 import '../styles/userControl.scss'
-
-let token
 
 export default function UserControl(props) {
     return (

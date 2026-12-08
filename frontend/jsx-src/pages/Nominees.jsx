@@ -306,7 +306,7 @@ function ScoreRoll(props) {
             } else {
                 await elementExists('.nominees-box >:last-child > :last-child > :last-child')
             }
-            let scores = await calculateScore(props.official)
+            let scores = await calculateScore2026(props.official)
             setScoreReady(scores)
         }
     }, [officialsFilled.value, picksFilled.value])
@@ -328,7 +328,8 @@ function ScoreRoll(props) {
         })
 
     if (scoreReady.hasOwnProperty('total')) {
-        let percentage = 100 * (scoreReady.correctPicks/scoreReady.gamesNominated) + '%'
+        let percentage = 100 * (scoreReady.correctPicks/scoreReady.gamesNominated)
+        percentage = percentage.toFixed(1) + '%'
         return (
             <div>
                 <div class='percentage-score-grid'>
@@ -637,7 +638,7 @@ function GameBox(props) {
 
 function HelperOverlay(props) {
     return (
-    <div class='helper-overlay'>
+    <div class='helper-overlay' onClick={hideFiltersOverlay}>
         <div>
             <div>
                 <input type='checkbox' onChange={e => filterYear.value = e.target.checked} />
@@ -656,14 +657,14 @@ function HelperOverlay(props) {
                 <label>Only show games tagged with Mobile in IGDB</label>
             </div>
             <div class='exit-button'>
-                <input type='button' value='Exit' onClick={e => hideFiltersOverlay()} />
+                <input type='button' value='Exit' onClick={hideFiltersOverlay} />
             </div>
         </div>
     </div>
     )
 }
 
-async function calculateScore(official) {
+async function calculateScore2026(official) {
     let scoreObj = {
         total: 0,
         allCategoriesHaveGuessBonus: 0,
@@ -754,8 +755,6 @@ async function calculateScore(official) {
         scoreObj.total += oneCorrectBonus
     }
 
-    scoreObj.total = scoreObj.total.toFixed(1)
-
     return scoreObj
 }
 
@@ -789,7 +788,7 @@ async function save() {
 
     if (localStorage.getItem('id') != undefined) {
         saveData.userId = localStorage.getItem('id')
-        fetch('/api/saveNominees', {
+        fetch('/api/saveUserNominees', {
             method: 'post',
             headers: {
                 "Content-Type": "application/json",

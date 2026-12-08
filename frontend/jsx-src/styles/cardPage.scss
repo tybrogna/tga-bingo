@@ -51,6 +51,8 @@ html {
 
 .helper-target {
     transform: translate(40%, 40%);
+    color: var(--color-1);
+    text-shadow: var(--color-3) 1px 0 10px;
     position: absolute;
     width: 20px;
     height: 20px;

@@ -104,3 +104,21 @@ CREATE TABLE final_nominees (
     category_id INTEGER REFERENCES nominee_categories(id),
     game_ids INTEGER[]
 );
+
+-- UPDATE 2
+ALTER TABLE final_nominees 
+    ADD COLUMN winner INTEGER DEFAULT null;
+
+ALTER TABLE user_nominations 
+    ADD COLUMN winner INTEGER DEFAULT null;
+
+ALTER TABLE user_event_scores 
+    ADD COLUMN nominees_score INTEGER DEFAULT null;
+
+ALTER TABLE user_event_scores 
+    ADD COLUMN winners_score INTEGER DEFAULT null;
+
+ALTER TABLE user_event_scores 
+    DROP COLUMN score;
+
+ALTER TABLE final_nominees ADD CONSTRAINT matches_categories UNIQUE (category_id);

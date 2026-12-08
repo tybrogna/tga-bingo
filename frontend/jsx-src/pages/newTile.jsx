@@ -447,12 +447,12 @@ async function submitForApproval() {
 
     let tileForm = await getUploadForm()
 
-    console.log(tileForm.get('title1'))
+    console.log(tileForm)
 
-    // let res = await fetch('/SubmitTile', {
-    //     method: 'post',
-    //     body: tileForm
-    // })
+    let res = await fetch('/api/SubmitTile', {
+        method: 'post',
+        body: tileForm
+    })
 
     // if (clear) {
     //     resetAllImages()

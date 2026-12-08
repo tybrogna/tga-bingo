@@ -15,7 +15,6 @@ export default function UserControl(props) {
     })
 
     if (signedIn.value) {
-        console.log(signedIn)
         return (
             <>
             <title>User</title>

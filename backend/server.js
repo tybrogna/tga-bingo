@@ -69,13 +69,44 @@ app.get('/nomineeCategories/:id?/:eventId?', async (req, res) => {
     res.json(await db.getUserNominations(req.params.id, req.params.eventId))
 })
 
+app.get('/userWinners/:userId/:eventId?', async (req, res) => {
+    res.json(await db.getUserWinners(req.params.userId, req.params.eventId))
+})
+
 app.get('/officialNominees/:eventId?', async (req, res) => {
     res.json(await db.getOfficialNominees(req.params.eventId))
 })
 
-app.post('/saveNominees', async (req,res) => {
-    await db.saveUserNominations(req.body)
-    res.send('yep')
+app.post('/saveOfficialNominees', async (req, res) => {
+    let saveData = req.body
+    if (!saveData.password || !saveData.eventId || saveData.password != process.env.DB_VIEW_PASSWORD) {
+        return
+    }
+    await db.saveOfficialNominees(saveData)
+})
+
+app.get('/getOfficialWinners', async (req, res) => {
+    res.json(await db.getOfficialWinners())
+})
+
+app.post('/saveOfficialWinners', async (req, res) => {
+    if (!req.body.password || req.body.password != process.env.DB_VIEW_PASSWORD) {
+        return
+    }
+    
+    if (req.body.lockCategories) {
+        await db.clearAndLockWinners(req.body)
+    } else {
+        await db.saveOfficialWinners(req.body)
+    }
+})
+
+app.post('/saveUserNominees', async (req, res) => {
+    let saveData = await db.saveUserNominations(req.body)
+})
+
+app.post('/saveUserWinners', async (req,res) => {
+    await db.saveUserWinners(req.body)
 })
 
 app.get('/dbAccess/:token/getTables', async (req, res) => {
@@ -284,16 +315,19 @@ app.get('/testReadUserTiles', async (req, res) => {
 })
 
 app.get('/eventTiles/:event', async (req, res) => {
-    res.send(await db.queryTilesForCard)
+    res.send(await db.queryTilesForCard())
 })
 
-app.get('/events/:active', async (req, res) => {
-    res.send(await db.queryAllEvents(req.params.active))
+app.get('/events/:active?', async (req, res) => {
+    res.send(await db.allEvents(req.params.active))
 })
 
 let upload = multer({ dest: '/uploads/' })
 let imageUpload = upload.array('images')
 app.post('/SubmitTile', imageUpload, async(req, res) => {
+    if (req.body.password != process.env.DB_VIEW_PASSWORD) {
+        res.send(false)
+    }
     let imgLocArr = []
     for (let a = 0; a < req.files.length; a++) {
         let file = req.files[a].path
@@ -304,21 +338,41 @@ app.post('/SubmitTile', imageUpload, async(req, res) => {
         betterName = betterName.toLowerCase()
         betterName = betterName.split(' ').reduce((acc, word) => acc += word[0], "")
         betterName += (new Date().valueOf() % 1000000).toString().padStart(5, '0')
-        betterName += ".jpg"
+        let header = req.body.eventName.split(' ').reduce((acc, word) => acc += word[0], "")
+        header += req.body.eventYear
+        betterName = header + betterName + '.webp'
         console.log(betterName)
         sharp(file)
-            .jpeg({ quality: 60, mozjpeg: true })
+            // .jpeg({ quality: 60, mozjpeg: true })
             .toFile(file.slice(0, file.lastIndexOf('/')+1) + betterName)
             .then(() => fs.unlinkSync(file))
-        // fs.stat(req.files[a].path, (err, stats) => { console.log(stats.size) })
 
         imgLocArr.push(betterName)
     }
     
+    let addRes
     if (req.body.isFreeTile) {
-        db.addOrUpdateFreeTile(req.body, imgLocArr)
+        addRes = await db.addOrUpdateFreeTile(req.body, imgLocArr)
     } else {
-        db.addTile(req.body, imgLocArr)
+        addRes = await db.addTile(req.body, imgLocArr)
+    }
+    if (addRes) {
+        res.send(true)
+    }
+})
+
+app.post('/updateTile', async (req, res) => {
+    if (req.body.password == process.env.DB_VIEW_PASSWORD) {
+        let updateCommand = await db.updateTile(req.body)
+        res.send(updateCommand.command == 'UPDATE')
+    }
+})
+
+app.post('/deleteTiles', async (req, res) => {
+    console.log(req.body)
+    if (req.body.password == process.env.DB_VIEW_PASSWORD) {
+        let deleteCommand = await db.deleteTile(req.body)
+        res.send(deleteCommand.command == 'DELETE')
     }
 })
 

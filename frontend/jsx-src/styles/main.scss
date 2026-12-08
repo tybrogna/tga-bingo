@@ -93,7 +93,7 @@ a {
     background-color: #00000077;
 }
 
-input[type=text], input[type=textbox] {
+input[type=text], input[type=textbox], textarea {
     border-style: none;
     background-color: var(--color-3);
     color: var(--color-1);
@@ -119,4 +119,8 @@ button, input[type=button] {
 
 .help-link {
     color: var(--color-3);
+}
+
+.spacer {
+    margin: 5px;
 }

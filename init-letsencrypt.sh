@@ -1,6 +1,6 @@
 #!/bin/bash
 
-domains=(tga.zone www.tga.zone)
+domains=($URL www.$URL)
 rsa_key_size=4096
 data_path="./data/certbot"
 email="tybrogna@gmail.com" # Adding a valid address is strongly recommended

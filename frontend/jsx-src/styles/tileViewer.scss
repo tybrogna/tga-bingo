@@ -1,0 +1,73 @@
+@use './main.scss' as main;
+
+.noms-container {
+    padding-top: 50px;
+    width: 1300px;
+    padding-right: 15px;
+    padding-left: 15px;
+    margin-right: auto;
+    margin-left: auto;
+    background-color: var(--color-2);
+}
+
+.view-grid {
+    display: grid;
+    grid-template-columns: 50% 50%;
+    padding-bottom: 10px;
+}
+
+.add-grid {
+    display: grid;
+    grid-template-columns: 33% 33% 33%;
+}
+
+.tile-title-input {
+    width: 95%;
+}
+
+textarea {
+    margin-left: 10%;
+    margin-top: 20px;
+    width: 80%;
+}
+
+.tile-update-button {
+    width: 15%;
+    margin-left: 42.5%;
+    margin-top: 20px;
+}
+
+.img-in-view {
+    width: 33%;
+    margin-left: 25%;
+    // height: 100%;
+    object-fit: cover;
+    cursor: zoom-in;
+}
+
+.img-in-view-zoom {
+    object-fit: contain;
+    width: 80%;
+    margin-left: 10%;
+    height: inherit;
+    // max-height: 400px;
+    cursor: zoom-out;
+}
+
+.drop-zone {
+    width: 400px;
+    height: 400px;
+}
+
+.cropt-container .cr-boundary {
+    width: 400px;
+    height: 400px;
+}
+
+.alt-zoom {
+    display: none;
+}
+
+.drag-over {
+    background-color: green;
+}

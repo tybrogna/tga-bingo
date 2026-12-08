@@ -2,7 +2,7 @@ import { render } from 'preact'
 import { useRoute } from 'preact-iso'
 import { useState, useEffect } from 'preact/hooks'
 import { getPRNG, shuffle } from '../../js/randomHelper.js'
-import { $, isLocalhost, delay } from '../../js/functionhider.js'
+import { $, delay } from '../../js/functionhider.js'
 import { TileViewer, compressAllImages } from './TileViewer.jsx'
 import { Tile } from '../../js/Tile.js'
 import { words } from '../../js/words.js'
@@ -10,18 +10,11 @@ import TopMenuBar from './TopMenuBar.jsx'
 
 import '../styles/cardPage.scss'
 
-let year = new Date().getFullYear()
-
-
-import correctImg from '../img/correct25.png'
-import closeImg from '../img/close25.png'
-import bingoImg from '../img/bingo25.png'
-import favicon from '../img/favicon25.ico'
+import { TickImgs } from '../components/BingoTickImporter.jsx'
 
 let path = ""
 let eventName = ""
 let eventYear = ""
-let isLocal = isLocalhost()
 let randomWord = () => { return words[Math.floor(Math.random() * words.length)] }
 
 let bingoObj = { }
@@ -287,11 +280,11 @@ function BingoTile(props) {
     bingoDesc[id] = tileData.description
     return (
         <div id={id} class={tileClasses} onclick={swapTickVisibility}>
-            <div class="helper-target" onclick={showDescription}>?</div>
+            <div class='helper-target' onclick={showDescription}>?</div>
             <img id='imgbox' class={imgClasses} src={'/uploads/' + tileData.img_loc} />
             <div id='title-text-box' class='tile-text'>{tileData.title}</div>
             <div id='checkbox'>
-                <img id='tick' class='tick-standard tick-hidden' src={correctImg} />
+                <img id='tick' class='tick-standard tick-hidden' src={TickImgs.Correct} />
             </div>
         </div>
     )
@@ -395,7 +388,7 @@ function checkBingo() {
     for (const [key, value] of Object.entries(bingoObj)) {
         value.forEach(tile => {
             tile.classList.remove('win')
-            tile.querySelector('#tick').src = correctImg
+            tile.querySelector('#tick').src = TickImgs.Correct
         })
     }
 
@@ -416,11 +409,11 @@ function checkBingoTiles(tileArr) {
     }
     if (tickCount == 4) {
         for (let a = 0; a < tileArr.length; a ++) {
-            tileArr[a].querySelector('#tick').src = closeImg
+            tileArr[a].querySelector('#tick').src = TickImgs.Close
         }
     } else if (tickCount == 5) {
         for (let a = 0; a < tileArr.length; a ++) {
-            tileArr[a].querySelector('#tick').src = bingoImg
+            tileArr[a].querySelector('#tick').src = TickImgs.Bingo
             tileArr[a].classList.add('win')
         }
     }

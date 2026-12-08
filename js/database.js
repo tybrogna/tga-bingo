@@ -106,6 +106,16 @@ export default class Database {
         return res.rows[0]
     }
 
+    async allEvents(active) {
+        let cmd = `select * from events`
+        if (active) {
+            cmd = cmd.concat(` where active = true`)
+        }
+        cmd = cmd.concat(` order by id desc limit 100;`)
+        let res = await this.#runCmd(cmd)
+        return res.rows
+    }
+
     async queryEvents(title, year) {
         let cmd = `
             select *
@@ -121,7 +131,7 @@ export default class Database {
             from tiles
             join events on events.id=tiles.event_id
             where events.name='${eventName}' and events.year=${eventYear}
-            and tiles.isFree=false`
+            and tiles.isFree=false;`
             // where event_id=${eventId}` // and isVerified=TRUE`
         let res = await this.#runCmd(cmd)
         return res.rows
@@ -132,7 +142,7 @@ export default class Database {
             select * from tile_clusters
                 join events on events.id=tile_clusters.event_id
             where events.name='${eventName}' and events.year=${eventYear}
-            order by is_free desc`
+            order by is_free desc;`
         let res = await this.#runCmd(cmd)
         return res.rows
     }
@@ -141,7 +151,7 @@ export default class Database {
         let cmd = `
             select * from tiles
             where id in (${idList.toString()})
-            order by array_position(array[${idList.toString()}], id)`
+            order by array_position(array[${idList.toString()}], id);`
         let res = await this.#runCmd(cmd)
         return res.rows
     }
@@ -150,7 +160,7 @@ export default class Database {
         let cmd = `
             select * from tiles
             where id in (${idList.toString()})
-            order by array_position(array[${idList.toString()}], id)`
+            order by array_position(array[${idList.toString()}], id);`
         let res = await this.#runCmd(cmd)
         return res.rows
     }
@@ -168,7 +178,7 @@ export default class Database {
             select *
             from tiles
                 join submitter on submitter.id=tiles.submitter_id
-            where submitter.email='${email}'`
+            where submitter.email='${email}';`
         let res = await this.#runCmd(cmd)
         return res.rows
     }
@@ -204,10 +214,6 @@ export default class Database {
         let clusterIds = ""
         for (let tileQuery of tileQueries) {
             let tileRes = await this.#runCmd(tileQuery)
-            // console.log(tileRes)
-            // console.log(tileRes.rows)
-            // console.log(tileRes.rows[0])
-            // console.log(tileRes.rows[0].id)
             clusterIds += tileRes.rows[0].id + ","  // ??? or soemthing ???
         }
 
@@ -217,6 +223,14 @@ export default class Database {
             values (${eventId}, '${clusterIds}', FALSE)`
         let clusterRes = await this.#runCmd(clusterQuery)
         return clusterRes
+    }
+
+    async updateTile(saveData) {
+        let cmd = `update tiles set 
+            title = '${saveData.title}',
+            description = '${saveData.description}'
+            where id = ${saveData.id};`
+        return await this.#runCmd(cmd)
     }
 
     async addOrUpdateFreeTile(reqBody, imageLocations) {
@@ -236,7 +250,21 @@ export default class Database {
         } else {
             let idsUpdate = freeTile.rows[0].tile_ids + ',' + clusterId
             cmd = `update tile_clusters set tile_ids=${idsUpdate} where id=${freeTile.rows[0].id}`
+
         }
+    }
+
+    async deleteTile(deleteData) {
+        if (deleteData.ids.length <= 0 || deleteData.ids.includes(undefined) || deleteData.ids.includes(null)) {
+            return
+        }
+        let cmd = `delete from tiles where `
+        deleteData.ids.forEach(id => cmd = cmd.concat(`id=${id} and `))
+        cmd = cmd.slice(0, -4)
+        cmd = cmd.concat(';')
+        await this.#runCmd(cmd)
+        cmd = `delete from tile_clusters where tile_ids='${deleteData.ids.toString()}';`
+        return await this.#runCmd(cmd)
     }
 
     async getGames(term, thisYearOnly=false, notableOnly=false, vrOnly=false, remasterOnly=false, mobileOnly=false) {
@@ -301,7 +329,6 @@ export default class Database {
      * databases are pretty cool once you start trying to make them do weird stuff
      */
     async saveUserNominations(saveObj) {
-        console.log(saveObj.userId)
         if (saveObj.userId == undefined) {
             return
         }
@@ -312,7 +339,6 @@ export default class Database {
         cmd = cmd.slice(0, -1)
         cmd = cmd.concat(` on conflict (user_id, category_id) `)
         cmd = cmd.concat(`do update set game_ids = EXCLUDED.game_ids;`)
-        // console.log(cmd)
         this.#runCmd(cmd)
     }
 
@@ -355,16 +381,80 @@ export default class Database {
 
     }
 
-    async getOfficialNominees(eventId) {
-        let cmd = `select final_nominees.category_id, nominee_categories.name, final_nominees.game_ids 
-            from final_nominees join nominee_categories on 
-            nominee_categories.id=final_nominees.category_id where nominee_categories.event_id=`
+    async saveUserWinners(saveObj) {
+        if (saveObj.userId == undefined) {
+            return
+        }
+
+        let cmd = `insert into user_nominations (user_id, category_id, winner) values `
+        saveObj.selections.forEach(sel => {
+            let sw = null
+            if (sel.winner != undefined) {
+                sw = sel.winner
+            }
+            cmd = cmd.concat(`(${saveObj.userId}, ${sel.id}, ${sw}),`)
+        })
+        cmd = cmd.slice(0, -1)
+        cmd = cmd.concat(` on conflict (user_id, category_id) `)
+        cmd = cmd.concat(`do update set winner = EXCLUDED.winner;`)
+        this.#runCmd(cmd)
+    }
+
+    async getUserWinners(userId, eventId) {
+        let cmd = `select user_id, category_id, winner from user_nominations 
+                join nominee_categories on nominee_categories.id=user_nominations.category_id 
+                join events on nominee_categories.event_id=events.id `
         if (eventId == undefined) {
-            cmd = cmd.concat(`( select id from events where events.active = true );`)
+            cmd = cmd.concat(
+                `where events.active=true and user_nominations.user_id=${userId} order by category_id;`)
         } else {
-            cmd = cmd.concat(eventId + ';')
+            cmd = cmd.concat(
+                `where events.id=${eventId} and user_nominations.user_id=${userId} order by category_id;`)
         }
         let res = await this.#runCmd(cmd)
         return res.rows
+    }
+
+    async getOfficialNominees(eventId) {
+        let cmd = `select final_nominees.category_id, nominee_categories.name, final_nominees.game_ids, final_nominees.winner
+            from final_nominees join nominee_categories on 
+            nominee_categories.id=final_nominees.category_id where nominee_categories.event_id=`
+        if (eventId) {
+            cmd = cmd.concat(eventId + ' order by final_nominees.category_id;')
+        } else {
+            cmd = cmd.concat(`( select id from events where events.active = true ) order by final_nominees.category_id;`)
+        }
+        let res = await this.#runCmd(cmd)
+        return res.rows
+    }
+
+    async saveOfficialNominees(saveData) {
+        let cmd = `insert into final_nominees (category_id, game_ids) values `
+        saveData.selections.forEach(sel => 
+            cmd = cmd.concat(`(${sel.id}, array[${sel.games.toString()}]::integer[]),`)
+        )
+        cmd = cmd.slice(0, -1)
+        cmd = cmd.concat(` on conflict (category_id) do update set game_ids = EXCLUDED.game_ids;`)
+        console.log(cmd)
+    }
+
+    async clearAndLockWinners(saveData) {
+        let cmd = `update final_nominees as fn set winner = 0 from (values `
+        saveData.category_ids.forEach(
+            id => cmd = cmd.concat(`(${id}),`)
+        )
+        cmd = cmd.slice(0, -1)
+        cmd = cmd.concat(') as u(category_id) where fn.category_id = u.category_id;')
+        this.#runCmd(cmd)
+    }
+
+    async saveOfficialWinners(saveData) {
+        let cmd = `update final_nominees as fn set winner = u.winner from (values `
+        saveData.selections.forEach(sel => 
+            cmd = cmd.concat(`(${sel.id}, ${sel.winner}),`)
+        )
+        cmd = cmd.slice(0, -1)
+        cmd = cmd.concat(') as u(category_id, winner) where fn.category_id = u.category_id;')
+        this.#runCmd(cmd)
     }
 }

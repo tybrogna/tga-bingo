@@ -2,7 +2,7 @@ import { useRoute } from 'preact-iso'
 import { useState, useEffect } from 'preact/hooks'
 import '../styles/topMenuBar.scss'
 
-import icon from '../img/favicon26.ico'
+import icon from '../img/favicon2.ico'
 
 function MenuItem(props) {
     return (
@@ -21,12 +21,14 @@ export default function TopMenuBar(props) {
     useEffect(async () => {
         let labels = []
         labels.push({text: 'Bingo', link: '/bingo', image: icon})
+        labels.push({text: 'Winners', link: '/winners', image: icon})
         labels.push({text: 'Nominees', link: '/nominees', image: icon})
         labels.push({text: 'Account', link: '/accounts', image: icon})
         labels.push({text: 'Home', link: '/', image: icon})
         setMenuItems(labels)
         labels = []
         labels.push({text: 'Bingo', link: '/bingo', image: icon})
+        labels.push({text: 'Winners', link: '/winners', image: icon})
         labels.push({text: 'Nominees', link: '/nominees', image: icon})
         if (localStorage.getItem('jwt') != null) {
             console.log('the top menu bar is up to no good')
