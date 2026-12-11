@@ -227,8 +227,8 @@ export default class Database {
 
     async updateTile(saveData) {
         let cmd = `update tiles set 
-            title = '${saveData.title}',
-            description = '${saveData.description}'
+            title = '${sqlize(saveData.title)}',
+            description = '${sqlize(saveData.description)}'
             where id = ${saveData.id};`
         return await this.#runCmd(cmd)
     }
@@ -236,7 +236,7 @@ export default class Database {
     async addOrUpdateFreeTile(reqBody, imageLocations) {
         let eventId = await this.eventIdByName(reqBody.eventName, reqBody.eventYear)
         let cmd = 'insert into tiles (title, description, img_loc '
-        cmd += `values ('${squlize(reqBody.title1)}', '${sqlize(reqBody.description1)}', '${squlize(imageLocations[0])})`
+        cmd += `values ('${sqlize(reqBody.title1)}', '${sqlize(reqBody.description1)}', '${sqlize(imageLocations[0])})`
         cmd += 'returing id'
         let tileRes = await this.#runCmd(cmd)
         clusterId = tileRes.rows[0].id

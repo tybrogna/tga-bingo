@@ -46,7 +46,7 @@ function NomineesSkeleton(props) {
                 }
             })
         } else if (localStorage.getItem('winnerSelections') != undefined) {
-            let saveData = await await JSON.parse(localStorage.getItem('nomineeSelections'))
+            let saveData = await await JSON.parse(localStorage.getItem('winnerSelections'))
             saveData.forEach(sd => {
                 if (sd.winner != null) {
                     initialUser[sd.category_id] = sd.winner
